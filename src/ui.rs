@@ -1,6 +1,6 @@
 //! The window: the versions with a search box, one download at a time with its
 //! progress and a queue of the ones waiting, and what to do with the file afterwards.
-use crate::catalog::{self, Version};
+use crate::catalog::{self, PackageType, Version};
 use crate::download::{self, Stage};
 use crate::{icon, launcher, update, util};
 use eframe::egui::{self, Color32, RichText};
@@ -27,11 +27,23 @@ enum Update {
     Failed(String),
 }
 
+/// The GDK versions, which come from the internet in the background.
+enum Gdk {
+    Loading,
+    Loaded(Vec<Version>),
+    Failed(String),
+    /// In `App::versions`.
+    Shown,
+}
+
 pub struct App {
     versions: Vec<Version>,
+    gdk: Arc<Mutex<Gdk>>,
     dir: PathBuf,
     search: String,
     latest_only: bool,
+    /// Which package types the list shows: None for both.
+    only: Option<PackageType>,
     job: Option<Arc<Mutex<Job>>>,
     /// Downloads waiting for the current one to finish, first in line first.
     queue: Vec<Version>,
@@ -113,11 +125,24 @@ impl App {
                 }
             });
         }
+        let gdk = Arc::new(Mutex::new(Gdk::Loading));
+        {
+            let (g, c) = (gdk.clone(), ctx.clone());
+            std::thread::spawn(move || {
+                *g.lock().unwrap() = match catalog::gdk() {
+                    Ok(v) => Gdk::Loaded(v),
+                    Err(e) => Gdk::Failed(e),
+                };
+                c.request_repaint();
+            });
+        }
         App {
-            versions: catalog::all(),
+            versions: catalog::uwp(),
+            gdk,
             dir: download::downloads_dir(),
             search: String::new(),
             latest_only: true,
+            only: None,
             job: None,
             queue: Vec::new(),
             failed: Vec::new(),
@@ -125,6 +150,16 @@ impl App {
             launcher: launcher::find(),
             logo: None,
             note: None,
+        }
+    }
+
+    /// Put the GDK versions in the list once they have arrived.
+    fn take_gdk(&mut self) {
+        let mut g = self.gdk.lock().unwrap();
+        if matches!(*g, Gdk::Loaded(_)) {
+            if let Gdk::Loaded(v) = std::mem::replace(&mut *g, Gdk::Shown) {
+                self.versions = catalog::merge(std::mem::take(&mut self.versions), v);
+            }
         }
     }
 
@@ -203,7 +238,7 @@ impl App {
             ui.vertical(|ui| {
                 ui.add_space(2.0);
                 ui.label(sp("Bedrock Downloader").size(28.0).color(accent(ui)));
-                ui.label(sp("Minecraft Bedrock UWP packages, straight from Microsoft").color(dim(ui)));
+                ui.label(sp("Minecraft Bedrock UWP and GDK packages, straight from Microsoft").color(dim(ui)));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
                 ui.label(sp(format!("v{}", update::VERSION)).color(dim(ui)).small());
@@ -267,13 +302,46 @@ impl App {
             ui.add_space(8.0);
             ui.checkbox(&mut self.latest_only, sp("Latest per series"))
                 .on_hover_text("Only the newest release and the newest preview of 1.21, 1.20, 1.19 and so on");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                // right to left: the last one added is the leftmost
+                for (value, label, tip) in [
+                    (Some(PackageType::Uwp), "UWP", "Only UWP packages (.appx), up to 1.21.120"),
+                    (Some(PackageType::Gdk), "GDK", "Only GDK packages (.msixvc), from 1.21.120 on: encrypted"),
+                    (None, "All", "GDK and UWP packages"),
+                ] {
+                    ui.selectable_value(&mut self.only, value, sp(label)).on_hover_text(tip);
+                }
+            });
         });
+        if self.only != Some(PackageType::Uwp) {
+            let state = match &*self.gdk.lock().unwrap() {
+                Gdk::Loading => Some("Getting the list of GDK versions…".to_string()),
+                Gdk::Failed(e) => Some(format!("No GDK versions: {e}")),
+                _ => None,
+            };
+            if let Some(t) = state {
+                ui.label(sp(t).small().color(dim(ui)));
+            }
+            ui.label(
+                sp("GDK packages are encrypted, as Microsoft ships them: they can't be unpacked or installed without the \
+                    owner's licence. To play a GDK version with Pogue, add the game's installed files (the Content folder \
+                    of an install made by the Xbox app on Windows) as a GDK game.")
+                .small()
+                .color(dim(ui)),
+            );
+        }
     }
 
     fn list(&mut self, ui: &mut egui::Ui) {
         let q = self.search.trim().to_lowercase();
         let mut shown = if self.latest_only { catalog::latest_per_series(&self.versions) } else { self.versions.clone() };
-        shown.retain(|v| q.is_empty() || v.version.contains(&q) || v.kind().to_lowercase().contains(&q));
+        shown.retain(|v| {
+            self.only.map(|t| v.package_type == t).unwrap_or(true)
+                && (q.is_empty()
+                    || v.version.contains(&q)
+                    || v.kind().to_lowercase().contains(&q)
+                    || v.package_type.name().to_lowercase().contains(&q))
+        });
         let busy = self.busy();
         let active = self.job.as_ref().map(|j| j.lock().unwrap().version.version.clone());
         let mut clicked = None;
@@ -291,7 +359,7 @@ impl App {
             let width = ui.available_width();
             let narrow = width < 610.0;
             let (gap, pad, button) = if narrow { (8.0, 8.0, 142.0) } else { (12.0, 12.0, 160.0) };
-            let need: [f32; 3] = [if narrow { 150.0 } else { 200.0 }, 118.0 - if narrow { 6.0 } else { 0.0 }, 72.0];
+            let need: [f32; 3] = [if narrow { 190.0 } else { 250.0 }, 118.0 - if narrow { 6.0 } else { 0.0 }, 72.0];
             let scale = (width - 2.0 * pad - 3.0 * gap - button) / need.iter().sum::<f32>();
             let cols = need.map(|w| w * scale);
             let row = |ui: &mut egui::Ui, stripe: bool, height: f32, cells: &mut dyn FnMut(&mut egui::Ui)| {
@@ -325,12 +393,24 @@ impl App {
                         let bg = if v.preview { Color32::from_rgb(150, 70, 200) } else { Color32::from_rgb(42, 130, 55) };
                         let kind = if narrow { &v.kind()[..1] } else { v.kind() };
                         ui.label(sp(format!(" {kind} ")).small().color(Color32::WHITE).background_color(bg)).on_hover_text(v.kind());
+                        if v.is_gdk() {
+                            ui.label(sp(" GDK ").small().color(Color32::WHITE).background_color(Color32::from_rgb(20, 120, 140)))
+                                .on_hover_text("A GDK package (.msixvc): encrypted, as Microsoft ships it");
+                        }
                     });
                     cell(ui, cols[1], &mut |ui| {
-                        ui.label(sp(util::date(v.date)).color(blue(ui)));
+                        let date = if v.date > 0 { util::date(v.date) } else { "—".into() };
+                        let l = ui.label(sp(date).color(blue(ui)));
+                        if v.is_gdk() {
+                            l.on_hover_text("When the GDK version list first saw it, about its release day");
+                        }
                     });
                     cell(ui, cols[2], &mut |ui| {
-                        ui.label(sp(util::size(v.size)).color(amber(ui)));
+                        if v.size > 0 {
+                            ui.label(sp(util::size(v.size)).color(amber(ui)));
+                        } else {
+                            ui.label(sp("—").color(amber(ui))).on_hover_text("Microsoft's server gives the size when the download starts (about 2 GB)");
+                        }
                     });
                     let downloaded = download::is_downloaded(v, &self.dir);
                     let partial = download::partial(v, &self.dir);
@@ -349,10 +429,10 @@ impl App {
                                 reveal = Some(download::target(v, &self.dir));
                             }
                         } else {
-                            let done = format!("{}%", partial * 100 / v.size.max(1));
+                            let done = if v.size > 0 { format!("{}%", partial * 100 / v.size) } else { util::size(partial) };
                             let label = match partial {
                                 0 => "Download".to_string(),
-                                _ if narrow => "Resume".to_string(),
+                                _ if narrow || v.size == 0 => "Resume".to_string(),
                                 _ => format!("Resume ({done})"),
                             };
                             let fill = if partial > 0 { Color32::from_rgb(190, 110, 20) } else { Color32::from_rgb(42, 130, 55) };
@@ -382,10 +462,11 @@ impl App {
         ui.add_space(8.0);
         if let Some(job) = self.job.clone() {
             let j = job.lock().unwrap();
-            let name = format!("Minecraft {} {}", j.version.kind(), j.version.version);
+            let name = format!("Minecraft {} {}{}", j.version.kind(), j.version.version, if j.version.is_gdk() { " (GDK)" } else { "" });
             match &j.result {
                 None => {
                     let (what, frac) = match j.stage {
+                        Stage::Linking if j.version.is_gdk() => ("Finding a server that has it".to_string(), None),
                         Stage::Linking => ("Asking Microsoft for the download link".to_string(), None),
                         Stage::Downloading => {
                             let speed = j.from.and_then(|(d0, t0)| {
@@ -439,10 +520,14 @@ impl App {
                 }
                 Some(Ok(path)) => {
                     let path = path.clone();
+                    let gdk = j.version.is_gdk();
                     ui.label(sp(format!("✔ {name} downloaded")).color(ok_color(ui)));
                     ui.label(sp(path.display().to_string()).color(blue(ui)).monospace());
+                    if gdk {
+                        ui.label(sp("It is the encrypted package as Microsoft ships it: Pogue can't install it.").small().color(dim(ui)));
+                    }
                     ui.horizontal(|ui| {
-                        if let Some(exe) = self.launcher.clone() {
+                        if let Some(exe) = self.launcher.clone().filter(|_| !gdk) {
                             if ui.button(sp("Open in Pogue")).clicked() {
                                 self.note = launcher::open(&exe, &path).err();
                             }
@@ -515,6 +600,7 @@ fn banner_color(ui: &egui::Ui) -> Color32 {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.take_gdk();
         self.next(ctx);
         let margin = egui::Margin::symmetric(24, 18);
         egui::TopBottomPanel::top("top").frame(egui::Frame::side_top_panel(&ctx.style()).inner_margin(margin)).show(ctx, |ui| {

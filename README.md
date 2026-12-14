@@ -2,10 +2,10 @@
 
 <h1 align="center">Bedrock Downloader</h1>
 
-A small **Linux-native** app that downloads the **UWP packages (`.appx`) of Minecraft: Bedrock Edition for Windows**,
-straight from Microsoft's servers. It is written in Rust and inspired by
+A small **Linux-native** app that downloads the **UWP packages (`.appx`) and GDK packages (`.msixvc`) of Minecraft:
+Bedrock Edition for Windows**, straight from Microsoft's servers. It is written in Rust and inspired by
 [Riyoway/BedrockDownloader](https://github.com/Riyoway/BedrockDownloader), a Windows app; this one does the same
-download for Linux, for the UWP builds only.
+download for Linux.
 
 <p align="center"><img src="docs/screenshot.png" alt="Bedrock Downloader listing Minecraft versions, each with its release date, size and a Download button"></p>
 
@@ -18,16 +18,24 @@ Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 - **Every UWP build**: 144 releases from 0.14.0.1 (2016) to 1.21.114.1 (2025), and the 1.21.120.20 preview, each with
   its release date and size. Search them: each is marked Release or Preview (P or R in a narrow window). Beta builds
   aren't included: Microsoft only hands those to a signed-in Microsoft account.
+- **GDK versions too**: every GDK release and preview since Minecraft moved to GDK packages (1.21.120 onwards), marked
+  **GDK** in the list. Show both types or only one with the **All / GDK / UWP** buttons. GDK packages are **encrypted**, as
+  Microsoft ships them: they can't be unpacked or installed without the licence of an account that owns the game, so
+  the app only downloads them, as `Minecraft-GDK-1.26.70.3-x64.msixvc` (previews: `Minecraft-GDK-Preview-…`). To play a
+  GDK version with Pogue, use the game's installed files instead (the Content folder of an install made by the Xbox app
+  on Windows), which Pogue adds as a GDK game. Their size shows once a download starts, and their date is when the GDK
+  version list first saw them, about their release day.
 - **Latest per series**: ticked at the start, it lists only the newest release and the newest preview of each series
   (1.21, 1.20, 1.19 … 0.14). Untick it to see every build.
 - **Downloads into your Downloads folder** (`~/Downloads`, or wherever your desktop's `XDG_DOWNLOAD_DIR` points), as
-  `Minecraft-UWP-1.21.114.1-x64.appx`. Each download is checked against Microsoft's SHA-1 for the package before it gets
-  its name, and shows its speed and the time left. An interrupted or cancelled download carries on from where it stopped.
-  Versions already in the folder are marked **Downloaded**: click it to see the file in its folder.
+  `Minecraft-UWP-1.21.114.1-x64.appx`. Each download is checked before it gets its name (UWP: against Microsoft's
+  SHA-1 for the package; GDK: against the MD5 in the GDK version list), and shows its speed and the time left. An
+  interrupted or cancelled download carries on from where it stopped. Versions already in the folder are marked
+  **Downloaded**: click it to see the file in its folder.
 - **Queue downloads**: click Download on more versions while one is downloading and they wait their turn (click a
   **Queued** button to take it out again). **Skip** moves on to the next one, **Cancel all** stops and empties the queue.
 - **Open in Pogue**: when [Pogue](https://github.com/geoffwoollams/pogue) (formerly UWP Launcher) is installed, a finished
-  download can be handed straight to it to install.
+  UWP download can be handed straight to it to install.
 - **Updates itself**: when a newer release is on GitHub, the window offers to update and restart.
 - **Light and dark**: it follows the desktop.
 - **Nothing in your menu.** So that Wayland desktops show its icon on the window, it keeps a hidden entry
@@ -36,9 +44,9 @@ Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 
 ## How it works
 
-The version list is built in (`data/versions.json`): Minecraft for Windows moved from UWP to GDK packages in late 2025, so
-the list of UWP builds won't change and the app needs no list from the internet. Each entry has the build's Windows Update **update
-ID**, and its file name, size, SHA-1 and date as Microsoft's servers gave them when the list was made
+The UWP version list is built in (`data/versions.json`): Minecraft for Windows moved from UWP to GDK packages in late
+2025, so the list of UWP builds won't change and the app needs no list of them from the internet. Each entry has the
+build's Windows Update **update ID**, and its file name, size, SHA-1 and date as Microsoft's servers gave them when the list was made
 (`scripts/gather-versions.py`).
 
 UWP packages have no fixed download links. To download one, the app asks Microsoft's Windows Update delivery service
@@ -49,19 +57,33 @@ checks the file against that SHA-1. That service's certificate comes from Micros
 Certificate Authority 2011), which Linux trust stores don't include, so the app carries that root and trusts it for
 that one connection only.
 
+GDK packages have fixed download links on Microsoft's content servers (`*.xboxlive.com`, plain HTTP), but Microsoft
+publishes no list of them. The app reads a community-maintained list of GDK versions published on GitHub (each with its
+links and MD5) when it starts, keeps it for a day in `~/.cache/bedrock-downloader/gdk-versions.json`, and uses that copy
+when it is offline. To download one, it asks the content servers in turn for the file's size, downloads it from the
+first that answers (moving to the next if one fails), and checks it against the MD5. No Microsoft account is used for
+either type. A GDK package is an encrypted XVC container: the key to open it comes only with a licence, so it isn't
+something this app (or Pogue) can install.
+
 ## Command line
 
 ```
 bedrock-downloader                       open the window
-bedrock-downloader --list [--preview]    list the versions (--release: releases only)
+bedrock-downloader --list                list the versions
+                       [--preview | --release]   previews only, releases only
+                       [--gdk | --uwp]           GDK (.msixvc) or UWP (.appx) packages only
 bedrock-downloader --download VERSION    download a version into the downloads folder
-                       [--dir DIR]           ... or into DIR
+                       [--gdk | --uwp]           pick VERSION among GDK or UWP packages only
+                       [--dir DIR]               ... or into DIR
 bedrock-downloader --update              update this program from GitHub
 bedrock-downloader --version | --help
 ```
 
-`VERSION` is one from `--list` (`1.21.114.1`), a prefix that picks the newest release starting with it (`1.21.114`,
-`1.19`), or `latest` / `latest-preview`. The saved file's path is printed on standard output, progress on standard error.
+`--list` shows each version's type (GDK or UWP), kind, date and size (`-` for GDK packages, whose size is known once
+their download starts). `VERSION` is one from `--list` (`1.21.114.1`), a prefix that picks the newest release starting
+with it (`1.21.114`, `1.19`), or `latest` (the newest release, GDK or UWP), `latest-preview`, `latest-gdk`, `latest-uwp`,
+`latest-gdk-preview` or `latest-uwp-preview`. The saved file's path is printed on standard output, progress on standard
+error.
 
 ## Licence
 

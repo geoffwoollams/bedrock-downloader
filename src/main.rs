@@ -1,4 +1,5 @@
-//! Bedrock Downloader: downloads Minecraft Bedrock's UWP packages (.appx) from Microsoft's update service.
+//! Bedrock Downloader: downloads Minecraft Bedrock's UWP packages (.appx) from Microsoft's update service, and its
+//! GDK packages (.msixvc, encrypted) from Microsoft's content servers.
 mod catalog;
 mod desktop;
 mod download;
@@ -15,18 +16,26 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
 const HELP: &str = "\
-Bedrock Downloader: Minecraft Bedrock UWP packages, straight from Microsoft
+Bedrock Downloader: Minecraft Bedrock UWP and GDK packages, straight from Microsoft
 
 Usage:
   bedrock-downloader                       open the window
-  bedrock-downloader --list [--preview]    list the versions (--preview: previews only, --release: releases only)
+  bedrock-downloader --list                list the versions
+                         [--preview | --release]   previews only, releases only
+                         [--gdk | --uwp]           GDK (.msixvc) or UWP (.appx) packages only
   bedrock-downloader --download VERSION    download a version into the downloads folder
-                         [--dir DIR]           ... or into DIR
+                         [--gdk | --uwp]           pick VERSION among GDK or UWP packages only
+                         [--dir DIR]               ... or into DIR
   bedrock-downloader --update              update this program from GitHub
   bedrock-downloader --version | --help
 
 VERSION is a version from --list (1.21.114.1), a prefix that picks the newest release starting with it (1.21.114,
-1.19), or latest / latest-preview. Interrupted downloads carry on from where they stopped.
+1.19), or latest (the newest release, GDK or UWP), latest-preview, latest-gdk, latest-uwp, latest-gdk-preview or
+latest-uwp-preview. Interrupted downloads carry on from where they stopped.
+
+GDK packages are encrypted, as Microsoft ships them: they can't be unpacked or installed without the owner's
+licence. To play a GDK version with Pogue, use the game's installed files (the Content folder of an install made
+by the Xbox app on Windows), which Pogue adds as a GDK game.
 ";
 
 fn main() {
@@ -68,16 +77,47 @@ fn main() {
     std::process::exit(code);
 }
 
+/// The versions for the command line: the bundled UWP ones and, unless only UWP ones are wanted, the GDK ones (a
+/// warning when their list can't be had).
+fn versions(types: (bool, bool)) -> Vec<catalog::Version> {
+    let (only_gdk, only_uwp) = types;
+    let uwp = if only_gdk { Vec::new() } else { catalog::uwp() };
+    let gdk = if only_uwp {
+        Vec::new()
+    } else {
+        catalog::gdk().unwrap_or_else(|e| {
+            eprintln!("warning: {e}");
+            Vec::new()
+        })
+    };
+    catalog::merge(uwp, gdk)
+}
+
 fn list(args: &[String]) -> i32 {
-    let (only_preview, only_release) = (args.iter().any(|a| a == "--preview"), args.iter().any(|a| a == "--release"));
+    let has = |f: &str| args.iter().any(|a| a == f);
+    for a in args {
+        if !["--preview", "--release", "--gdk", "--uwp"].contains(&a.as_str()) {
+            eprintln!("error: unexpected argument {a}");
+            return 2;
+        }
+    }
+    let (only_preview, only_release) = (has("--preview"), has("--release"));
     let dir = download::downloads_dir();
-    println!("{:<14} {:<8} {:<11} {:>8}", "VERSION", "KIND", "RELEASED", "SIZE");
-    for v in catalog::all() {
+    // written with writeln so that a closed pipe (`| head`) ends the list quietly
+    let mut out = std::io::stdout().lock();
+    if writeln!(out, "{:<14} {:<5} {:<8} {:<11} {:>8}", "VERSION", "TYPE", "KIND", "DATE", "SIZE").is_err() {
+        return 0;
+    }
+    for v in versions((has("--gdk"), has("--uwp"))) {
         if (only_preview && !v.preview) || (only_release && v.preview) {
             continue;
         }
         let mark = if download::is_downloaded(&v, &dir) { "  downloaded" } else { "" };
-        println!("{:<14} {:<8} {:<11} {:>8}{mark}", v.version, v.kind(), util::date(v.date), util::size(v.size));
+        let date = if v.date > 0 { util::date(v.date) } else { "-".into() };
+        let size = if v.size > 0 { util::size(v.size) } else { "-".into() };
+        if writeln!(out, "{:<14} {:<5} {:<8} {:<11} {:>8}{mark}", v.version, v.package_type.name(), v.kind(), date, size).is_err() {
+            break;
+        }
     }
     0
 }
@@ -85,9 +125,12 @@ fn list(args: &[String]) -> i32 {
 fn download_cli(args: &[String]) -> i32 {
     let mut wanted = None;
     let mut dir = download::downloads_dir();
+    let mut types = (false, false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
+            "--gdk" => types.0 = true,
+            "--uwp" => types.1 = true,
             "--dir" => match it.next() {
                 Some(d) => dir = PathBuf::from(d),
                 None => {
@@ -106,12 +149,16 @@ fn download_cli(args: &[String]) -> i32 {
         eprintln!("error: --download needs a version (see --list)");
         return 2;
     };
-    let versions = catalog::all();
+    let versions = versions(types);
     let Some(v) = catalog::find(&versions, &wanted) else {
         eprintln!("error: no version {wanted} (see --list)");
         return 1;
     };
-    eprintln!("Minecraft {} {} ({})", v.kind(), v.version, util::size(v.size));
+    let size = if v.size > 0 { util::size(v.size) } else { "size not known yet".into() };
+    eprintln!("Minecraft {} {} {} ({size})", v.package_type.name(), v.kind(), v.version);
+    if v.is_gdk() {
+        eprintln!("note: GDK packages are encrypted; see --help");
+    }
     if download::is_downloaded(v, &dir) {
         println!("{}", download::target(v, &dir).display());
         eprintln!("already downloaded");
@@ -123,6 +170,7 @@ fn download_cli(args: &[String]) -> i32 {
     let report = |stage: download::Stage, done: u64, total: u64| {
         let pct = done * 100 / total.max(1);
         let label = match stage {
+            download::Stage::Linking if v.is_gdk() => "Finding a server",
             download::Stage::Linking => "Asking Microsoft for the link",
             download::Stage::Downloading => "Downloading",
             download::Stage::Checking => "Checking",
