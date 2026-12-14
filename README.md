@@ -1,18 +1,18 @@
 <p align="center"><img src="docs/icon.png" width="128" alt=""></p>
 
-<h1 align="center">Bedrock UWP Downloader</h1>
+<h1 align="center">Bedrock Downloader</h1>
 
 A small **Linux-native** app that downloads the **UWP packages (`.appx`) of Minecraft: Bedrock Edition for Windows**,
 straight from Microsoft's servers. It is written in Rust and inspired by
 [Riyoway/BedrockDownloader](https://github.com/Riyoway/BedrockDownloader), a Windows app; this one does the same
 download for Linux, for the UWP builds only.
 
-<p align="center"><img src="docs/screenshot.png" alt="Bedrock UWP Downloader listing Minecraft versions, each with its release date, size and a Download button"></p>
+<p align="center"><img src="docs/screenshot.png" alt="Bedrock Downloader listing Minecraft versions, each with its release date, size and a Download button"></p>
 
 Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 [wine-pogue](https://github.com/geoffwoollams/wine-pogue) to play them on Linux.
 
-- **One file, no installer.** Download `bedrock-uwp-downloader-x86_64` from the
+- **One file, no installer.** Download `bedrock-downloader-x86_64` from the
   [releases](https://github.com/geoffwoollams/bedrock-uwp-downloader/releases), make it executable and run it. It runs on
   any x86-64 distribution with glibc 2.29 or later.
 - **Every UWP build**: 144 releases from 0.14.0.1 (2016) to 1.21.114.1 (2025), and the 1.21.120.20 preview, each with
@@ -31,8 +31,8 @@ Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 - **Updates itself**: when a newer release is on GitHub, the window offers to update and restart.
 - **Light and dark**: it follows the desktop.
 - **Nothing in your menu.** So that Wayland desktops show its icon on the window, it keeps a hidden entry
-  (`~/.local/share/applications/bedrock-uwp-downloader.desktop`, which isn't listed in the applications menu) and its
-  icon (`~/.local/share/icons/hicolor/256x256/apps/bedrock-uwp-downloader.png`). Delete both to remove every trace.
+  (`~/.local/share/applications/bedrock-downloader.desktop`, which isn't listed in the applications menu) and its
+  icon (`~/.local/share/icons/hicolor/256x256/apps/bedrock-downloader.png`). Delete both to remove every trace.
 
 ## How it works
 
@@ -52,12 +52,12 @@ that one connection only.
 ## Command line
 
 ```
-bedrock-uwp-downloader                       open the window
-bedrock-uwp-downloader --list [--preview]    list the versions (--release: releases only)
-bedrock-uwp-downloader --download VERSION    download a version into the downloads folder
+bedrock-downloader                       open the window
+bedrock-downloader --list [--preview]    list the versions (--release: releases only)
+bedrock-downloader --download VERSION    download a version into the downloads folder
                        [--dir DIR]           ... or into DIR
-bedrock-uwp-downloader --update              update this program from GitHub
-bedrock-uwp-downloader --version | --help
+bedrock-downloader --update              update this program from GitHub
+bedrock-downloader --version | --help
 ```
 
 `VERSION` is one from `--list` (`1.21.114.1`), a prefix that picks the newest release starting with it (`1.21.114`,
@@ -73,6 +73,6 @@ licence; its notice is in `src/fe3.rs`.
 
 The Delta Block font in `fonts/` is public domain (CC0 1.0, [fonts/License.txt](fonts/License.txt)).
 
-Bedrock UWP Downloader isn't affiliated with or endorsed by Mojang or Microsoft. Minecraft is a trademark of Mojang
+Bedrock Downloader isn't affiliated with or endorsed by Mojang or Microsoft. Minecraft is a trademark of Mojang
 Synergies AB. The app contains no Microsoft or Mojang software or artwork: it downloads packages from Microsoft's own
 servers, and it doesn't bypass licensing. You need to own Minecraft for Windows to play what you download.

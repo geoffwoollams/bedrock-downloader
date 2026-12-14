@@ -5,8 +5,11 @@ use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
+/// The GitHub repository still has the old name (GitHub forwards it once renamed).
 pub const REPO: &str = "geoffwoollams/bedrock-uwp-downloader";
-pub const ASSET: &str = "bedrock-uwp-downloader-x86_64";
+pub const ASSET: &str = "bedrock-downloader-x86_64";
+/// The asset name releases had before the rename (0.4.1 and older look for it, so releases carry both).
+pub const OLD_ASSET: &str = "bedrock-uwp-downloader-x86_64";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Deserialize, Clone, Debug)]
@@ -25,6 +28,11 @@ pub struct Release {
 impl Release {
     fn asset(&self, name: &str) -> Option<&Asset> {
         self.assets.iter().find(|a| a.name == name)
+    }
+
+    /// The binary's asset name in this release: the current one, or the one from before the rename.
+    fn binary_name(&self) -> Option<&'static str> {
+        [ASSET, OLD_ASSET].into_iter().find(|n| self.asset(n).is_some())
     }
 }
 
@@ -47,7 +55,7 @@ pub fn newer(candidate: &str, current: &str) -> bool {
 pub fn dev_build() -> bool {
     let Ok(exe) = std::env::current_exe() else { return false };
     exe.ancestors().skip(1).any(|d| {
-        std::fs::read_to_string(d.join("Cargo.toml")).map(|t| t.contains("name = \"bedrock-uwp-downloader\"")).unwrap_or(false)
+        std::fs::read_to_string(d.join("Cargo.toml")).map(|t| t.contains("name = \"bedrock-downloader\"")).unwrap_or(false)
     })
 }
 
@@ -77,14 +85,15 @@ pub fn check() -> Result<Option<Release>, String> {
         .map_err(|e| format!("couldn't reach GitHub: {e}"))?
         .into_json()
         .map_err(|e| format!("unexpected answer from GitHub: {e}"))?;
-    Ok((newer(&r.tag_name, VERSION) && r.asset(ASSET).is_some()).then_some(r))
+    Ok((newer(&r.tag_name, VERSION) && r.binary_name().is_some()).then_some(r))
 }
 
 /// Download the release's binary, check it, and put it in place of this one. The caller restarts.
 pub fn apply(r: &Release, mut progress: impl FnMut(f32)) -> Result<PathBuf, String> {
     use std::os::unix::fs::PermissionsExt;
-    let asset = r.asset(ASSET).ok_or("the release has no binary")?;
-    let sum = r.asset(&format!("{ASSET}.sha256")).ok_or("the release has no checksum")?;
+    let name = r.binary_name().ok_or("the release has no binary")?;
+    let asset = r.asset(name).ok_or("the release has no binary")?;
+    let sum = r.asset(&format!("{name}.sha256")).ok_or("the release has no checksum")?;
     let text = net::agent().get(&sum.browser_download_url).call().map_err(|e| e.to_string())?.into_string().map_err(|e| e.to_string())?;
     let expected = text.split_whitespace().next().unwrap_or("").to_lowercase();
     if expected.len() != 64 {
@@ -92,7 +101,7 @@ pub fn apply(r: &Release, mut progress: impl FnMut(f32)) -> Result<PathBuf, Stri
     }
     let cur = exe_path().ok_or("can't tell where this program is")?;
     let dir = cur.parent().ok_or("bad path")?;
-    let tmp = dir.join(".bedrock-uwp-downloader.new");
+    let tmp = dir.join(".bedrock-downloader.new");
     let resp = net::agent().get(&asset.browser_download_url).call().map_err(|e| format!("download failed: {e}"))?;
     let total: u64 = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0);
     let mut out = std::fs::File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;

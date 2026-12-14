@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-pub const USER_AGENT: &str = concat!("bedrock-uwp-downloader/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("bedrock-downloader/", env!("CARGO_PKG_VERSION"));
 
 /// Microsoft Root Certificate Authority 2011 (DER), from microsoft.com/pki/certs; SHA-1 thumbprint
 /// 8F43288AD272F3103B6FB1428485EA3014C0BCFE.

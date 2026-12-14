@@ -50,14 +50,14 @@ pub fn icon_data() -> egui::IconData {
 pub fn run() -> Result<(), String> {
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Bedrock UWP Downloader")
+            .with_title("Bedrock Downloader")
             .with_app_id(crate::desktop::APP_ID)
             .with_inner_size([760.0, 680.0])
             .with_min_inner_size([560.0, 420.0])
             .with_icon(Arc::new(icon_data())),
         ..Default::default()
     };
-    eframe::run_native("Bedrock UWP Downloader", opts, Box::new(|cc| Ok(Box::new(App::new(cc)))))
+    eframe::run_native("Bedrock Downloader", opts, Box::new(|cc| Ok(Box::new(App::new(cc)))))
         .map_err(|e| e.to_string())
 }
 
@@ -202,7 +202,7 @@ impl App {
             ui.add(egui::Image::new(&logo).fit_to_exact_size(egui::vec2(56.0, 56.0)));
             ui.vertical(|ui| {
                 ui.add_space(2.0);
-                ui.label(sp("Bedrock UWP Downloader").size(28.0).color(accent(ui)));
+                ui.label(sp("Bedrock Downloader").size(28.0).color(accent(ui)));
                 ui.label(sp("Minecraft Bedrock UWP packages, straight from Microsoft").color(dim(ui)));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {

@@ -1,11 +1,11 @@
 [package]
-name = "bedrock-uwp-downloader"
+name = "bedrock-downloader"
 version = "0.4.1"
 edition = "2021"
 rust-version = "1.88"
 resolver = "3"
 license = "GPL-3.0-or-later"
-description = "Bedrock UWP Downloader: download Minecraft Bedrock UWP packages from Microsoft on Linux"
+description = "Bedrock Downloader: download Minecraft Bedrock UWP packages from Microsoft on Linux"
 repository = "https://github.com/geoffwoollams/bedrock-uwp-downloader"
 
 [dependencies]

@@ -1,4 +1,4 @@
-//! Bedrock UWP Downloader: downloads Minecraft Bedrock's UWP packages (.appx) from Microsoft's update service.
+//! Bedrock Downloader: downloads Minecraft Bedrock's UWP packages (.appx) from Microsoft's update service.
 mod catalog;
 mod desktop;
 mod download;
@@ -15,15 +15,15 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
 const HELP: &str = "\
-Bedrock UWP Downloader: Minecraft Bedrock UWP packages, straight from Microsoft
+Bedrock Downloader: Minecraft Bedrock UWP packages, straight from Microsoft
 
 Usage:
-  bedrock-uwp-downloader                       open the window
-  bedrock-uwp-downloader --list [--preview]    list the versions (--preview: previews only, --release: releases only)
-  bedrock-uwp-downloader --download VERSION    download a version into the downloads folder
+  bedrock-downloader                       open the window
+  bedrock-downloader --list [--preview]    list the versions (--preview: previews only, --release: releases only)
+  bedrock-downloader --download VERSION    download a version into the downloads folder
                          [--dir DIR]           ... or into DIR
-  bedrock-uwp-downloader --update              update this program from GitHub
-  bedrock-uwp-downloader --version | --help
+  bedrock-downloader --update              update this program from GitHub
+  bedrock-downloader --version | --help
 
 VERSION is a version from --list (1.21.114.1), a prefix that picks the newest release starting with it (1.21.114,
 1.19), or latest / latest-preview. Interrupted downloads carry on from where they stopped.
@@ -47,7 +47,7 @@ fn main() {
             0
         }
         Some("--version" | "-V") => {
-            println!("bedrock-uwp-downloader {}", update::VERSION);
+            println!("bedrock-downloader {}", update::VERSION);
             0
         }
         Some("--list" | "-l") => list(&args[1..]),
@@ -159,7 +159,7 @@ fn update_cli() -> i32 {
     }
     match update::check() {
         Ok(None) => {
-            println!("bedrock-uwp-downloader {} is the newest version", update::VERSION);
+            println!("bedrock-downloader {} is the newest version", update::VERSION);
             0
         }
         Ok(Some(r)) => {

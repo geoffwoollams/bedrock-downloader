@@ -1,13 +1,15 @@
 //! Wayland desktops take a window's icon from the desktop entry named after its app id, not from the window. So
 //! the window gets a hidden entry (NoDisplay: it isn't in the applications menu) and the icon it names:
-//!   ~/.local/share/applications/bedrock-uwp-downloader.desktop
-//!   ~/.local/share/icons/hicolor/256x256/apps/bedrock-uwp-downloader.png
+//!   ~/.local/share/applications/bedrock-downloader.desktop
+//!   ~/.local/share/icons/hicolor/256x256/apps/bedrock-downloader.png
 //! They're only written, and the desktop's caches only refreshed, when something in them changed.
 use crate::icon;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-pub const APP_ID: &str = "bedrock-uwp-downloader";
+pub const APP_ID: &str = "bedrock-downloader";
+/// The app id before the rename: its hidden entry and icon are removed.
+const OLD_APP_ID: &str = "bedrock-uwp-downloader";
 
 fn data_home() -> PathBuf {
     match std::env::var_os("XDG_DATA_HOME") {
@@ -35,7 +37,7 @@ fn exec_quote(s: &str) -> String {
 
 fn entry(exe: &Path, icon: &Path) -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=Bedrock UWP Downloader\nComment=Download Minecraft Bedrock UWP packages\n\
+        "[Desktop Entry]\nType=Application\nName=Bedrock Downloader\nComment=Download Minecraft Bedrock UWP packages\n\
          Exec={}\nIcon={}\nTerminal=false\nNoDisplay=true\nStartupWMClass={APP_ID}\n",
         exec_quote(&exe.to_string_lossy()),
         icon.display()
@@ -67,7 +69,9 @@ pub fn ensure_entry() {
     let apps = data.join("applications");
     let wrote_icon = write_if_changed(&icon_path, &icon::png());
     let wrote_entry = write_if_changed(&apps.join(format!("{APP_ID}.desktop")), entry(&exe, &icon_path).as_bytes());
-    if !(wrote_icon || wrote_entry) {
+    let old_entry = std::fs::remove_file(apps.join(format!("{OLD_APP_ID}.desktop"))).is_ok();
+    let old_icon = std::fs::remove_file(icon_path.with_file_name(format!("{OLD_APP_ID}.png"))).is_ok();
+    if !(wrote_icon || wrote_entry || old_entry || old_icon) {
         return;
     }
     run_quiet("update-desktop-database", &[apps.as_os_str()]);
@@ -86,6 +90,6 @@ mod tests {
         let e = entry(Path::new("/opt/bud"), Path::new("/i.png"));
         assert!(e.contains("\nExec=\"/opt/bud\"\n"));
         assert!(e.contains("\nNoDisplay=true\n"));
-        assert!(e.contains("\nStartupWMClass=bedrock-uwp-downloader\n"));
+        assert!(e.contains("\nStartupWMClass=bedrock-downloader\n"));
     }
 }
