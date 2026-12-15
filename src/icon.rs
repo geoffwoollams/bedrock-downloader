@@ -1,5 +1,5 @@
-//! The app's icon, drawn in code so the binary needs no files beside it: on the same dark tile as Pogue's
-//! icon, a pixel-textured block seen from above in the four Microsoft colours: a cap of green grass that drips over
+//! The app's icon, drawn in code so the binary needs no files beside it: on a transparent background, a
+//! pixel-textured block seen from above in the four Microsoft colours: a cap of green grass that drips over
 //! the edge, and sides layered red, blue and yellow. Every texel is a slightly different shade, so the layers
 //! read as earth. The texture is generated here from a hash, not copied from any game.
 
@@ -13,10 +13,6 @@ type Rgb = [f32; 3];
 
 fn hex(v: u32) -> Rgb {
     [((v >> 16) & 255) as f32 / 255.0, ((v >> 8) & 255) as f32 / 255.0, (v & 255) as f32 / 255.0]
-}
-
-fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
-    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }
 
 fn scale(c: Rgb, k: f32) -> Rgb {
@@ -81,49 +77,40 @@ fn cell(t: f32) -> usize {
     ((t * N as f32) as usize).min(N - 1)
 }
 
-/// The colour (and coverage) of one sample point.
-fn sample(x: f32, y: f32) -> Option<Rgb> {
+/// The colour and opacity of one sample point; None where the background shows through.
+fn sample(x: f32, y: f32) -> Option<(Rgb, f32)> {
     let s = SIZE as f32;
-    // the tile: a rounded square
-    let (x0, x1, r) = (8.0, s - 8.0, 52.0);
-    let (cx, cy) = (x.clamp(x0 + r, x1 - r), y.clamp(x0 + r, x1 - r));
-    if (x - cx).powi(2) + (y - cy).powi(2) > r * r {
-        return None;
-    }
-    let mut c = mix(hex(0x2B3A58), hex(0x161C2B), y / s);
 
     // the block, in isometric view: half-width a, slant b (30°), height h
-    let (a, b, h) = (76.0_f32, 43.9_f32, 88.0_f32);
+    let (a, b, h) = (98.0_f32, 56.6_f32, 113.0_f32);
     let mid = s / 2.0;
-    let top = (s - (2.0 * b + h)) / 2.0 - 2.0;
+    let top = (s - (2.0 * b + h)) / 2.0 - 6.0;
     let t = [mid, top];
     let rv = [mid + a, top + b];
     let lv = [mid - a, top + b];
     let f = [mid, top + 2.0 * b];
 
-    // a soft shadow under the block
-    let (sx, sy) = ((x - mid) / (a * 1.05), (y - (f[1] + h - 4.0)) / 16.0);
+    // a soft shadow under the block, see-through
+    let (sx, sy) = ((x - mid) / (a * 1.05), (y - (f[1] + h - 4.0)) / 14.0);
     let d = sx * sx + sy * sy;
-    if d < 1.0 {
-        c = mix(c, [0.0, 0.0, 0.0], (1.0 - d) * 0.45);
-    }
+    let shadow = if d < 1.0 { Some(([0.0, 0.0, 0.0], (1.0 - d) * 0.45)) } else { None };
 
     // top face: all grass
     let (u, v) = uv([x, y], t, [rv[0] - t[0], rv[1] - t[1]], [lv[0] - t[0], lv[1] - t[1]]);
     if inside(u, v) {
-        return Some(scale(texel(hex(GRASS), 0, cell(u), cell(v)), 1.08));
+        return Some((scale(texel(hex(GRASS), 0, cell(u), cell(v)), 1.08), 1.0));
     }
     // left face, lit from the left
     let (u, v) = uv([x, y], lv, [f[0] - lv[0], f[1] - lv[1]], [0.0, h]);
     if inside(u, v) {
-        return Some(scale(side(1, cell(u), cell(v)), 0.92));
+        return Some((scale(side(1, cell(u), cell(v)), 0.92), 1.0));
     }
     // right face, in shade
     let (u, v) = uv([x, y], f, [rv[0] - f[0], rv[1] - f[1]], [0.0, h]);
     if inside(u, v) {
-        return Some(scale(side(2, cell(u), cell(v)), 0.72));
+        return Some((scale(side(2, cell(u), cell(v)), 0.72), 1.0));
     }
-    Some(c)
+    shadow
 }
 
 pub fn rgba() -> Vec<u8> {
@@ -136,9 +123,10 @@ pub fn rgba() -> Vec<u8> {
                 for si in 0..SS {
                     let x = i as f32 + (si as f32 + 0.5) / SS as f32;
                     let y = j as f32 + (sj as f32 + 0.5) / SS as f32;
-                    if let Some(c) = sample(x, y) {
-                        acc = [acc[0] + c[0], acc[1] + c[1], acc[2] + c[2]];
-                        cover += 1.0;
+                    if let Some((c, a)) = sample(x, y) {
+                        // premultiplied, so a pixel half block and half shadow keeps the block's colour
+                        acc = [acc[0] + c[0] * a, acc[1] + c[1] * a, acc[2] + c[2] * a];
+                        cover += a;
                     }
                 }
             }
