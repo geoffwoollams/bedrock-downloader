@@ -22,8 +22,11 @@ Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
   **GDK** in the list. Show both types or only one with the **All / GDK / UWP** buttons. GDK packages are **encrypted**, as
   Microsoft ships them: they can't be unpacked or installed without the licence of an account that owns the game, so
   the app only downloads them, as `Minecraft-GDK-1.26.70.3-x64.msixvc` (previews: `Minecraft-GDK-Preview-…`). To play a
-  GDK version with Pogue, use the game's installed files instead (the Content folder of an install made by the Xbox app
-  on Windows), which Pogue adds as a GDK game. Their size shows once a download starts, and their date is when the GDK
+  GDK version with Pogue, install it on Windows (in PowerShell: `Add-AppxPackage -Path <file>.msixvc`), **disconnect the
+  network** and start it once (online, the Xbox app updates it to the newest version first), then copy it with
+  wine-pogue's [`gdk-export.ps1`](https://github.com/geoffwoollams/wine-pogue/blob/main/scripts/gdk-export.ps1), which
+  writes a zip of the game that Pogue adds as a GDK game (a copy made with Explorer or from Linux stays encrypted).
+  Their size shows once a download starts, and their date is when the GDK
   version list first saw them, about their release day.
 - **Latest per series**: ticked at the start, it lists only the newest release and the newest preview of each series
   (1.21, 1.20, 1.19 … 0.14). Untick it to see every build.
