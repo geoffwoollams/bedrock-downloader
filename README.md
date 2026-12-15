@@ -21,13 +21,10 @@ Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 - **GDK versions too**: every GDK release and preview since Minecraft moved to GDK packages (1.21.120 onwards), marked
   **GDK** in the list. Show both types or only one with the **All / GDK / UWP** buttons. GDK packages are **encrypted**, as
   Microsoft ships them: they can't be unpacked or installed without the licence of an account that owns the game, so
-  the app only downloads them, as `Minecraft-GDK-1.26.70.3-x64.msixvc` (previews: `Minecraft-GDK-Preview-…`). To play a
-  GDK version with Pogue, install it on Windows (in PowerShell: `Add-AppxPackage -Path <file>.msixvc`), **disconnect the
-  network** and start it once (online, the Xbox app updates it to the newest version first), then copy it with
-  wine-pogue's [`gdk-export.ps1`](https://github.com/geoffwoollams/wine-pogue/blob/main/scripts/gdk-export.ps1), which
-  writes a zip of the game that Pogue adds as a GDK game (a copy made with Explorer or from Linux stays encrypted).
-  Their size shows once a download starts, and their date is when the GDK
-  version list first saw them, about their release day.
+  the app only downloads them, as `Minecraft-GDK-1.26.70.3-x64.msixvc` (previews: `Minecraft-GDK-Preview-…`). To play
+  one with Pogue, install it on a Windows PC and export it: see [Playing a GDK version](#playing-a-gdk-version). Their
+  size shows once a download starts, and their date is when the GDK version list first saw them, about their release
+  day.
 - **Latest per series**: ticked at the start, it lists only the newest release and the newest preview of each series
   (1.21, 1.20, 1.19 … 0.14). Untick it to see every build.
 - **Downloads into your Downloads folder** (`~/Downloads`, or wherever your desktop's `XDG_DOWNLOAD_DIR` points), as
@@ -44,6 +41,33 @@ Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 - **Nothing in your menu.** So that Wayland desktops show its icon on the window, it keeps a hidden entry
   (`~/.local/share/applications/bedrock-downloader.desktop`, which isn't listed in the applications menu) and its
   icon (`~/.local/share/icons/hicolor/256x256/apps/bedrock-downloader.png`). Delete both to remove every trace.
+
+## Playing a GDK version
+
+A GDK package (`.msixvc`) is encrypted for the account that owns the game, so Pogue can't install it directly. Instead,
+install it once on a Windows PC where you're signed in to that account, and copy the installed game out with
+wine-pogue's [`gdk-export.ps1`](https://github.com/geoffwoollams/wine-pogue/blob/main/scripts/gdk-export.ps1). Windows
+decrypts the files as the script copies them.
+
+1. **Download the version** with Bedrock Downloader and copy the `.msixvc` file to the Windows PC.
+2. **Install it.** In PowerShell: `Add-AppxPackage -Path Minecraft-GDK-1.21.120.4-x64.msixvc`. Only one version of
+   Minecraft can be installed at a time, so this replaces any other.
+3. **Disconnect the network** (unplug the cable or turn Wi-Fi off). Online, the Xbox app updates the game to the
+   newest version as soon as it starts, before you can copy the one you installed.
+4. **Start the game once**, still offline, and close it when it reaches the title screen. That sets up its licence on
+   this PC.
+5. **Export it**, still offline. Download
+   [`gdk-export.ps1`](https://github.com/geoffwoollams/wine-pogue/raw/main/scripts/gdk-export.ps1) and in PowerShell
+   (as administrator is safest) run:
+   ```
+   powershell -ExecutionPolicy Bypass -File gdk-export.ps1 -Zip
+   ```
+   It writes `C:\GDK-Export\Microsoft.MinecraftUWP_<version>.zip`. Check that the version in its name is the one you
+   installed: if it's newer, the game was updated before the export, so go back to step 2.
+6. **Reconnect the network**, copy the zip to Linux and add it in Pogue, which installs it as a GDK game.
+
+To keep several versions, export each one before installing the next. A copy of the game's folder made with Explorer,
+or read from Linux, stays encrypted and won't start.
 
 ## How it works
 

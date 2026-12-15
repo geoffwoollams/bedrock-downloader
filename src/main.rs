@@ -34,8 +34,9 @@ VERSION is a version from --list (1.21.114.1), a prefix that picks the newest re
 latest-uwp-preview. Interrupted downloads carry on from where they stopped.
 
 GDK packages are encrypted, as Microsoft ships them: they can't be unpacked or installed without the owner's
-licence. To play a GDK version with Pogue, use the game's installed files (the Content folder of an install made
-by the Xbox app on Windows), which Pogue adds as a GDK game.
+licence. To play a GDK version with Pogue, install it on Windows, disconnect the network, start it once, then
+export it with wine-pogue's gdk-export.ps1 and add the zip to Pogue. Step by step:
+https://github.com/geoffwoollams/bedrock-downloader#playing-a-gdk-version
 ";
 
 fn main() {

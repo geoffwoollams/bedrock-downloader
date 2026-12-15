@@ -27,6 +27,9 @@ enum Update {
     Failed(String),
 }
 
+/// The README's steps for playing a GDK version (install on Windows, start it offline, export with gdk-export.ps1).
+const GDK_SETUP_URL: &str = "https://github.com/geoffwoollams/bedrock-downloader#playing-a-gdk-version";
+
 /// The GDK versions, which come from the internet in the background.
 enum Gdk {
     Loading,
@@ -322,13 +325,15 @@ impl App {
             if let Some(t) = state {
                 ui.label(sp(t).small().color(dim(ui)));
             }
-            ui.label(
-                sp("GDK packages are encrypted, as Microsoft ships them: they can't be unpacked or installed without the \
-                    owner's licence. To play a GDK version with Pogue, add the game's installed files (the Content folder \
-                    of an install made by the Xbox app on Windows) as a GDK game.")
-                .small()
-                .color(dim(ui)),
-            );
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    sp("GDK packages are encrypted for the owner's account, so Pogue can't install them. To play one, \
+                        install it on Windows, start it once offline and export it with wine-pogue's gdk-export.ps1.")
+                    .small()
+                    .color(dim(ui)),
+                );
+                ui.hyperlink_to(sp("GDK setup instructions").small(), GDK_SETUP_URL);
+            });
         }
     }
 
@@ -524,7 +529,15 @@ impl App {
                     ui.label(sp(format!("✔ {name} downloaded")).color(ok_color(ui)));
                     ui.label(sp(path.display().to_string()).color(blue(ui)).monospace());
                     if gdk {
-                        ui.label(sp("It is the encrypted package as Microsoft ships it: Pogue can't install it.").small().color(dim(ui)));
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(
+                                sp("It's encrypted, so Pogue can't install it: install it on Windows, start it once \
+                                    offline and export it with gdk-export.ps1.")
+                                .small()
+                                .color(dim(ui)),
+                            );
+                            ui.hyperlink_to(sp("GDK setup instructions").small(), GDK_SETUP_URL);
+                        });
                     }
                     ui.horizontal(|ui| {
                         if let Some(exe) = self.launcher.clone().filter(|_| !gdk) {
