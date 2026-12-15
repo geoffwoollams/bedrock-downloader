@@ -13,7 +13,7 @@ Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 [wine-pogue](https://github.com/geoffwoollams/wine-pogue) to play them on Linux.
 
 - **One file, no installer.** Download `bedrock-downloader-x86_64` from the
-  [releases](https://github.com/geoffwoollams/bedrock-uwp-downloader/releases), make it executable and run it. It runs on
+  [releases](https://github.com/geoffwoollams/bedrock-downloader/releases), make it executable and run it. It runs on
   any x86-64 distribution with glibc 2.29 or later.
 - **Every UWP build**: 144 releases from 0.14.0.1 (2016) to 1.21.114.1 (2025), and the 1.21.120.20 preview, each with
   its release date and size. Search them: each is marked Release or Preview (P or R in a narrow window). Beta builds

@@ -6,7 +6,7 @@ rust-version = "1.88"
 resolver = "3"
 license = "GPL-3.0-or-later"
 description = "Bedrock Downloader: download Minecraft Bedrock UWP packages from Microsoft on Linux"
-repository = "https://github.com/geoffwoollams/bedrock-uwp-downloader"
+repository = "https://github.com/geoffwoollams/bedrock-downloader"
 
 [dependencies]
 eframe = "0.31"

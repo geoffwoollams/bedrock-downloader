@@ -5,8 +5,8 @@ use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-/// The GitHub repository still has the old name (GitHub forwards it once renamed).
-pub const REPO: &str = "geoffwoollams/bedrock-uwp-downloader";
+/// The GitHub repository (renamed from bedrock-uwp-downloader; GitHub forwards the old name for older releases).
+pub const REPO: &str = "geoffwoollams/bedrock-downloader";
 pub const ASSET: &str = "bedrock-downloader-x86_64";
 /// The asset name releases had before the rename (0.4.1 and older look for it, so releases carry both).
 pub const OLD_ASSET: &str = "bedrock-uwp-downloader-x86_64";
