@@ -327,8 +327,7 @@ impl App {
             }
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    sp("GDK packages are encrypted for the owner's account, so Pogue can't install them. To play one, \
-                        install it on Windows, start it once offline and export it with wine-pogue's gdk-export.ps1.")
+                    sp("GDK packages are encrypted. To play one, install it on Windows, start it once offline and export it with wine-pogue's gdk-export.ps1.")
                     .small()
                     .color(dim(ui)),
                 );
