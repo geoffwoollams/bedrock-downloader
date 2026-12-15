@@ -7,7 +7,7 @@ Bedrock Edition for Windows**, straight from Microsoft's servers. It is written 
 [Riyoway/BedrockDownloader](https://github.com/Riyoway/BedrockDownloader), a Windows app; this one does the same
 download for Linux.
 
-<p align="center"><img src="docs/screenshot.png" alt="Bedrock Downloader listing Minecraft versions, each with its release date, size and a Download button"></p>
+<p align="center"><img src="docs/screenshot.png" alt="Bedrock Downloader listing Minecraft GDK and UWP versions, each with its release date, size and a Download button"></p>
 
 Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 [wine-pogue](https://github.com/geoffwoollams/wine-pogue) to play them on Linux.
