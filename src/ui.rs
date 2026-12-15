@@ -325,14 +325,7 @@ impl App {
             if let Some(t) = state {
                 ui.label(sp(t).small().color(dim(ui)));
             }
-            ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    sp("GDK packages are encrypted. To play one, install it on Windows, start it once offline and export it with wine-pogue's gdk-export.ps1.")
-                    .small()
-                    .color(dim(ui)),
-                );
-                ui.hyperlink_to(sp("GDK setup instructions").small(), GDK_SETUP_URL);
-            });
+            gdk_note(ui, "GDK packages are encrypted. To play one, install it on Windows, start it once offline and export it with gdk-export.ps1.");
         }
     }
 
@@ -528,15 +521,7 @@ impl App {
                     ui.label(sp(format!("✔ {name} downloaded")).color(ok_color(ui)));
                     ui.label(sp(path.display().to_string()).color(blue(ui)).monospace());
                     if gdk {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(
-                                sp("It's encrypted, so Pogue can't install it: install it on Windows, start it once \
-                                    offline and export it with gdk-export.ps1.")
-                                .small()
-                                .color(dim(ui)),
-                            );
-                            ui.hyperlink_to(sp("GDK setup instructions").small(), GDK_SETUP_URL);
-                        });
+                        gdk_note(ui, "It's encrypted, so Pogue can't install it: install it on Windows, start it once offline and export it with gdk-export.ps1.");
                     }
                     ui.horizontal(|ui| {
                         if let Some(exe) = self.launcher.clone().filter(|_| !gdk) {
@@ -596,6 +581,20 @@ fn version_color(ui: &egui::Ui) -> Color32 {
 fn blue(ui: &egui::Ui) -> Color32 {
     if ui.visuals().dark_mode { Color32::from_rgb(120, 190, 255) } else { Color32::from_rgb(20, 90, 170) }
 }
+/// The GDK badge's teal, light enough to read as text.
+fn teal(ui: &egui::Ui) -> Color32 {
+    if ui.visuals().dark_mode { Color32::from_rgb(110, 200, 215) } else { Color32::from_rgb(15, 105, 125) }
+}
+
+/// A note about playing GDK packages, in small teal text, then the link to the README's steps.
+fn gdk_note(ui: &mut egui::Ui, text: &str) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        ui.label(sp(text).size(13.0).color(teal(ui)));
+        ui.hyperlink_to(sp("GDK setup instructions").size(13.0), GDK_SETUP_URL);
+    });
+}
+
 fn amber(ui: &egui::Ui) -> Color32 {
     if ui.visuals().dark_mode { Color32::from_rgb(255, 170, 100) } else { Color32::from_rgb(160, 70, 10) }
 }

@@ -46,8 +46,8 @@ Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 
 A GDK package (`.msixvc`) is encrypted for the account that owns the game, so Pogue can't install it directly. Instead,
 install it once on a Windows PC where you're signed in to that account, and copy the installed game out with
-wine-pogue's [`gdk-export.ps1`](https://github.com/geoffwoollams/wine-pogue/blob/main/scripts/gdk-export.ps1). Windows
-decrypts the files as the script copies them.
+[`gdk-export.ps1`](scripts/gdk-export.ps1), a PowerShell script in this repository. Windows decrypts the files as the
+script copies them.
 
 1. **Download the version** with Bedrock Downloader and copy the `.msixvc` file to the Windows PC.
 2. **Install it.** In PowerShell: `Add-AppxPackage -Path Minecraft-GDK-1.21.120.4-x64.msixvc`. Only one version of
@@ -57,7 +57,7 @@ decrypts the files as the script copies them.
 4. **Start the game once**, still offline, and close it when it reaches the title screen. That sets up its licence on
    this PC.
 5. **Export it**, still offline. Download
-   [`gdk-export.ps1`](https://github.com/geoffwoollams/wine-pogue/raw/main/scripts/gdk-export.ps1) and in PowerShell
+   [`gdk-export.ps1`](https://github.com/geoffwoollams/bedrock-downloader/raw/main/scripts/gdk-export.ps1) and in PowerShell
    (as administrator is safest) run:
    ```
    powershell -ExecutionPolicy Bypass -File gdk-export.ps1 -Zip

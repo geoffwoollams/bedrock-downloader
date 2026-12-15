@@ -35,7 +35,7 @@ latest-uwp-preview. Interrupted downloads carry on from where they stopped.
 
 GDK packages are encrypted, as Microsoft ships them: they can't be unpacked or installed without the owner's
 licence. To play a GDK version with Pogue, install it on Windows, disconnect the network, start it once, then
-export it with wine-pogue's gdk-export.ps1 and add the zip to Pogue. Step by step:
+export it with gdk-export.ps1 (in this program's repository) and add the zip to Pogue. Step by step:
 https://github.com/geoffwoollams/bedrock-downloader#playing-a-gdk-version
 ";
 
