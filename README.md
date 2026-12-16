@@ -62,7 +62,9 @@ script copies them.
    ```
    powershell -ExecutionPolicy Bypass -File gdk-export.ps1 -Zip
    ```
-   It writes `C:\GDK-Export\Microsoft.MinecraftUWP_<version>.zip`. Check that the version in its name is the one you
+   It writes `C:\GDK-Export\Microsoft.MinecraftUWP_<version>.zip` (a preview:
+   `Microsoft.MinecraftWindowsBeta_<version>.zip`; the script takes Minecraft Preview when it's the only one installed,
+   or add `-Preview` when both are). Check that the version in its name is the one you
    installed: if it's newer, the game was updated before the export, so go back to step 2.
 6. **Reconnect the network**, copy the zip to Linux and add it in Pogue, which installs it as a GDK game.
 

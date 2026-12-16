@@ -13,14 +13,19 @@
 # Run it in Windows PowerShell (as administrator is safest):
 #   powershell -ExecutionPolicy Bypass -File gdk-export.ps1
 #   powershell -ExecutionPolicy Bypass -File gdk-export.ps1 -Destination C:\GDK-Export -Zip
+#   powershell -ExecutionPolicy Bypass -File gdk-export.ps1 -Preview -Zip
 #   powershell -ExecutionPolicy Bypass -File gdk-export.ps1 -List
 #
-# -PackageName  the package's name (default Microsoft.MinecraftUWP); -List shows the GDK games installed
+# -PackageName  the package's name, or a part of it (*Minecraft*); -List shows the GDK games installed. Default:
+#               Minecraft for Windows (Microsoft.MinecraftUWP), or Minecraft Preview (Microsoft.MinecraftWindowsBeta)
+#               when only that one is installed
+# -Preview      Minecraft Preview (Microsoft.MinecraftWindowsBeta), when both are installed
 # -Destination  the folder the copy goes in, as <Destination>\<package name>_<version> (default C:\GDK-Export)
 # -Zip          also make <package name>_<version>.zip beside it (Pogue and wine-pogue take the folder or the zip)
 
 param(
-    [string]$PackageName = "Microsoft.MinecraftUWP",
+    [string]$PackageName = "",
+    [switch]$Preview,
     [string]$Destination = "C:\GDK-Export",
     [switch]$Zip,
     [switch]$List,
@@ -70,17 +75,54 @@ function Invoke-InPackage($pkg, $appId, $batch, $marker, $what) {
     throw "$what finished without saying how it went"
 }
 
-if ($List) {
-    $found = foreach ($p in Get-AppxPackage) {
+function Get-GdkGames {
+    foreach ($p in Get-AppxPackage) {
         $dir = Find-GameFolder $p
-        if ($dir) { [pscustomobject]@{ Name = $p.Name; Version = $p.Version; Folder = $dir } }
+        if ($dir) { [pscustomobject]@{ Name = $p.Name; Version = $p.Version; Folder = $dir; Package = $p } }
     }
-    if ($found) { $found | Format-Table -AutoSize } else { Write-Host "No GDK games are installed." }
+}
+
+function Show-GdkGames($games) {
+    if ($games) { $games | Select-Object Name, Version, Folder | Format-Table -AutoSize | Out-String | Write-Host }
+    else { Write-Host "No GDK games are installed for this user." }
+}
+
+if ($List) {
+    Show-GdkGames @(Get-GdkGames)
     exit 0
 }
 
-$pkg = Get-AppxPackage | Where-Object { $_.Name -ieq $PackageName } | Select-Object -First 1
-if (-not $pkg) { throw "$PackageName isn't installed for this user (try -List)" }
+$games = @(Get-GdkGames)
+$release = "Microsoft.MinecraftUWP"
+$beta = "Microsoft.MinecraftWindowsBeta"
+if ($Preview) {
+    $wanted = @($beta)
+} elseif ($PackageName) {
+    $wanted = @($PackageName)
+} else {
+    # Minecraft for Windows, else Minecraft Preview
+    $wanted = @($release, $beta)
+}
+$pkg = $null
+foreach ($w in $wanted) {
+    $match = @($games | Where-Object { $_.Name -ieq $w })
+    if (-not $match -and $w -match '[*?]') { $match = @($games | Where-Object { $_.Name -ilike $w }) }
+    if (-not $match -and $PackageName -and -not $Preview) { $match = @($games | Where-Object { $_.Name -ilike "*$w*" }) }
+    if ($match.Count -gt 1) {
+        Write-Host "More than one GDK game matches '$w':"
+        Show-GdkGames $match
+        throw "Give the full name with -PackageName"
+    }
+    if ($match) { $pkg = $match[0].Package; break }
+}
+if (-not $pkg) {
+    $plain = Get-AppxPackage | Where-Object { $wanted -icontains $_.Name } | Select-Object -First 1
+    if ($plain) { throw "$($plain.Name) $($plain.Version) is installed but has no MicrosoftGame.config: it isn't a GDK build (the old UWP Minecraft isn't encrypted; copy its folder as it is)" }
+    Write-Host "GDK games installed for this user:"
+    Show-GdkGames $games
+    throw "$($wanted -join ' or ') isn't installed for this user"
+}
+if (-not $PackageName -and -not $Preview -and $pkg.Name -ieq $beta) { Write-Host "Minecraft for Windows isn't installed; copying Minecraft Preview." }
 $source = Find-GameFolder $pkg
 if (-not $source) { throw "$($pkg.Name) has no MicrosoftGame.config: it isn't a GDK game" }
 
