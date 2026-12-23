@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="128" alt=""></p>
+<p align="center"><img src=".github/icon.png" width="128" alt=""></p>
 
 <h1 align="center">Bedrock Downloader</h1>
 
@@ -7,7 +7,7 @@ Bedrock Edition for Windows**, straight from Microsoft's servers. It is written 
 [Riyoway/BedrockDownloader](https://github.com/Riyoway/BedrockDownloader), a Windows app; this one does the same
 download for Linux.
 
-<p align="center"><img src="docs/screenshot.png" alt="Bedrock Downloader listing Minecraft GDK and UWP versions, each with its release date, size and a Download button"></p>
+<p align="center"><img src=".github/screenshot.png" alt="Bedrock Downloader listing Minecraft GDK and UWP versions, each with its release date, size and a Download button"></p>
 
 Use the packages with [Pogue](https://github.com/geoffwoollams/pogue) and
 [wine-pogue](https://github.com/geoffwoollams/wine-pogue) to play them on Linux.
@@ -70,29 +70,6 @@ script copies them.
 
 To keep several versions, export each one before installing the next. A copy of the game's folder made with Explorer,
 or read from Linux, stays encrypted and won't start.
-
-## How it works
-
-The UWP version list is built in (`data/versions.json`): Minecraft for Windows moved from UWP to GDK packages in late
-2025, so the list of UWP builds won't change and the app needs no list of them from the internet. Each entry has the
-build's Windows Update **update ID**, and its file name, size, SHA-1 and date as Microsoft's servers gave them when the list was made
-(`scripts/gather-versions.py`).
-
-UWP packages have no fixed download links. To download one, the app asks Microsoft's Windows Update delivery service
-(`fe3.delivery.mp.microsoft.com`) the same question the Microsoft Store asks, a `GetExtendedUpdateInfo2` SOAP request
-for the update ID. Release and preview builds need no Microsoft account. The answer lists short-lived links to the
-package and its block map, each with a SHA-1. The app takes the link whose SHA-1 is the package's, downloads it, and
-checks the file against that SHA-1. That service's certificate comes from Microsoft's own root (Microsoft Root
-Certificate Authority 2011), which Linux trust stores don't include, so the app carries that root and trusts it for
-that one connection only.
-
-GDK packages have fixed download links on Microsoft's content servers (`*.xboxlive.com`, plain HTTP), but Microsoft
-publishes no list of them. The app reads a community-maintained list of GDK versions published on GitHub (each with its
-links and MD5) when it starts, keeps it for a day in `~/.cache/bedrock-downloader/gdk-versions.json`, and uses that copy
-when it is offline. To download one, it asks the content servers in turn for the file's size, downloads it from the
-first that answers (moving to the next if one fails), and checks it against the MD5. No Microsoft account is used for
-either type. A GDK package is an encrypted XVC container: the key to open it comes only with a licence, so it isn't
-something this app (or Pogue) can install.
 
 ## Command line
 
