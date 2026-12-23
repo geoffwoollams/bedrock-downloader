@@ -118,6 +118,10 @@ error.
 
 GPL 3.0 or later ([LICENSE](LICENSE)).
 
+One term is added under section 7(b) of the GPL 3: the attribution **"Based on bedrock-downloader by Geoff Woollams,
+https://github.com/geoffwoollams/bedrock-downloader"** must be kept in every copy, modified version and work based on it. [NOTICE](NOTICE)
+says where.
+
 The request sent to Microsoft's update service (`src/fe3.rs`, `scripts/gather-versions.py`) is taken from
 [Riyoway/BedrockDownloader](https://github.com/Riyoway/BedrockDownloader), Copyright (c) 2026 Riyoway, under the MIT
 licence; its notice is in `src/fe3.rs`.
